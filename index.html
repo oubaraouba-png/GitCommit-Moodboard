@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GitCommit Moodboard transforme un historique Git en planche visuelle, palette et analyse d’humeur.">
+  <title>GitCommit Moodboard</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23111827'/%3E%3Ccircle cx='34' cy='34' r='15' fill='%23f0abfc'/%3E%3Ccircle cx='67' cy='67' r='15' fill='%2399f6e4'/%3E%3Cpath d='M34 49v18h18' stroke='white' stroke-width='8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="GitCommit Moodboard — accueil">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><b></b></span>
+      <span>GitCommit<strong>Moodboard</strong></span>
+    </a>
+    <div class="top-actions">
+      <span class="local-pill"><span class="dot"></span> 100 % local</span>
+      <button class="button ghost" id="shuffleButton" type="button">↻ Mélanger</button>
+      <button class="button dark" id="exportPngButton" type="button">Exporter PNG</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Historique Git → direction artistique</p>
+        <h1>Ton code a déjà une <em>humeur.</em></h1>
+        <p class="lead">Transforme tes commits en planche d’inspiration : affiches, palette, rythme de travail et portrait créatif du projet.</p>
+        <div class="hero-source">
+          <span>Source actuelle</span>
+          <strong id="sourceName">Projet de démonstration</strong>
+          <small id="sourceMeta">16 commits fictifs pour découvrir l’outil</small>
+        </div>
+      </div>
+
+      <aside class="importer" aria-label="Importer des commits">
+        <div class="tabs" role="tablist" aria-label="Sources d’import">
+          <button class="tab active" data-tab="local" role="tab" aria-selected="true" type="button">Dépôt local</button>
+          <button class="tab" data-tab="paste" role="tab" aria-selected="false" type="button">Coller un log</button>
+          <button class="tab" data-tab="github" role="tab" aria-selected="false" type="button">GitHub public</button>
+          <button class="tab" data-tab="demo" role="tab" aria-selected="false" type="button">Démo</button>
+        </div>
+
+        <form class="panel active" id="localPanel">
+          <label for="repoPath">Chemin du dossier Git sur ton PC</label>
+          <input id="repoPath" type="text" placeholder="C:\Users\utilisateur\Documents\mon-projet" autocomplete="off" spellcheck="false">
+          <div class="form-row">
+            <label class="limit-label" for="repoLimit">Commits
+              <select id="repoLimit">
+                <option value="40">40</option>
+                <option value="80">80</option>
+                <option value="120" selected>120</option>
+                <option value="250">250</option>
+                <option value="500">500</option>
+              </select>
+            </label>
+            <button class="button accent" type="submit">Créer la planche</button>
+          </div>
+          <p class="hint">Lecture seule avec <code>git log</code>. Rien n’est modifié ni envoyé sur Internet.</p>
+        </form>
+
+        <form class="panel" id="pastePanel">
+          <label for="logInput">Résultat de <code>git log --oneline</code></label>
+          <textarea id="logInput" rows="7" placeholder="a91f4c2 feat: ajoute la page d’accueil&#10;b72d91a fix: corrige le menu mobile&#10;c018fe7 docs: met à jour le README"></textarea>
+          <button class="button accent full" type="submit">Analyser ce log</button>
+          <p class="hint">Accepte aussi <code>%h|%an|%ad|%s</code> et les messages Conventional Commits.</p>
+        </form>
+
+        <form class="panel" id="githubPanel">
+          <label for="githubRepo">Dépôt public GitHub</label>
+          <input id="githubRepo" type="text" placeholder="propriétaire/dépôt" autocomplete="off" spellcheck="false">
+          <button class="button accent full" type="submit">Importer depuis GitHub</button>
+          <p class="hint">Sans clé API. GitHub peut limiter les imports publics répétés.</p>
+        </form>
+
+        <div class="panel" id="demoPanel">
+          <p class="demo-copy">Recharge le projet fictif pour tester les filtres, les épingles et l’export sans dépôt sous la main.</p>
+          <button class="button accent full" id="demoButton" type="button">Charger la démo</button>
+        </div>
+
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </aside>
+    </section>
+
+    <section class="portrait" aria-label="Portrait du projet">
+      <article class="portrait-main">
+        <p class="eyebrow light">Portrait du projet</p>
+        <h2 id="headline">Phase de création intense</h2>
+        <p id="summary"></p>
+        <div class="palette-block">
+          <div class="palette" id="palette" aria-label="Palette générée"></div>
+          <button class="text-button" id="copyPaletteButton" type="button">Copier la palette</button>
+        </div>
+      </article>
+
+      <article class="scores-card">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Signaux créatifs</p>
+            <h2>L’humeur en chiffres</h2>
+          </div>
+          <span class="mood-badge" id="dominantMood">Élan créatif</span>
+        </div>
+        <div class="scores" id="scores"></div>
+      </article>
+
+      <article class="stats-card">
+        <p class="eyebrow">Rythme</p>
+        <div class="stats-grid" id="statsGrid"></div>
+      </article>
+    </section>
+
+    <section class="board-section">
+      <div class="board-toolbar">
+        <div>
+          <p class="eyebrow">La planche</p>
+          <h2>Commits à regarder, pas seulement à lire</h2>
+        </div>
+        <div class="toolbar-controls">
+          <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input id="searchInput" type="search" placeholder="Rechercher un commit, un auteur…">
+          </label>
+          <select id="sortSelect" aria-label="Trier les commits">
+            <option value="recent">Plus récents</option>
+            <option value="oldest">Plus anciens</option>
+            <option value="impact">Plus gros impact</option>
+            <option value="author">Par auteur</option>
+          </select>
+          <button class="button ghost" id="pinnedOnlyButton" type="button" aria-pressed="false">📌 Épinglés</button>
+          <button class="button ghost" id="privacyButton" type="button" aria-pressed="false">🕶 Noms masqués</button>
+          <button class="button ghost" id="exportJsonButton" type="button">JSON</button>
+        </div>
+      </div>
+
+      <div class="filters" id="filters" aria-label="Filtrer par type de commit"></div>
+      <p class="board-count" id="boardCount"></p>
+      <div class="board" id="board"></div>
+      <div class="empty" id="emptyState" hidden>
+        <strong>Aucune carte ne correspond.</strong>
+        <span>Essaie un autre mot ou réinitialise les filtres.</span>
+        <button class="button dark" id="resetFiltersButton" type="button">Tout afficher</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>GitCommit Moodboard v1.0.1</span>
+    <span>Conçu pour tourner en local, sans dépendance et sans clé API.</span>
+  </footer>
+
+  <dialog class="commit-dialog" id="commitDialog">
+    <button class="dialog-close" id="dialogClose" type="button" aria-label="Fermer">×</button>
+    <div id="dialogContent"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
